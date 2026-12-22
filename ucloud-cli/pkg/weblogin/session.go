@@ -74,3 +74,15 @@ func validateSession(ctx context.Context, server *url.URL, token string) (Sessio
 	}
 	return Session{Username: claims.Subject, RefreshToken: token}, nil
 }
+
+// FromRefreshToken checks a supplied credential before replacing the saved session.
+func FromRefreshToken(ctx context.Context, rawServer, token string) (Session, error) {
+	server, err := serverURL(rawServer)
+	if err != nil {
+		return Session{}, err
+	}
+	if strings.TrimSpace(token) == "" {
+		return Session{}, fmt.Errorf("empty refresh token")
+	}
+	return validateSession(ctx, server, token)
+}

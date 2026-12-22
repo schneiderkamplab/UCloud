@@ -23,7 +23,7 @@ const (
 )
 
 type ConnectCommand struct {
-	Token   string `flag:"token" usage:"Token"`
+	Token   string `flag:"token" usage:"UCloud refresh token, or - to read from stdin"`
 	Server  string `flag:"server" usage:"Server"`
 	Web     bool   `flag:"web" usage:"Log in using an isolated Chrome/Chromium window"`
 	Browser string `flag:"browser" usage:"Chrome/Chromium executable for --web"`
@@ -34,8 +34,14 @@ var ConnectCommands = map[string]CommandFunc{
 }
 
 func (c *ConnectCommand) Execute() error {
-	if c.Web {
-		return performWebConnection(c.Browser)
+	if c.Web && c.Token != "" {
+		return fmt.Errorf("choose either --web or --token")
+	}
+	if c.Web || c.Token != "" {
+		if c.Server != "" || (!c.Web && c.Browser != "") {
+			return fmt.Errorf("use the selected environment and specify --browser only with --web")
+		}
+		return c.connectSession()
 	}
 	if c.Browser != "" {
 		return fmt.Errorf("--browser requires --web")

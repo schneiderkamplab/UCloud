@@ -1,6 +1,7 @@
 package command
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"os"
@@ -12,7 +13,7 @@ import (
 	"ucloud.dk/ucloud_cli/pkg/weblogin"
 )
 
-func performWebConnection(browser string) error {
+func (c *ConnectCommand) connectSession() error {
 	cfg, err := shared.ReadConfig()
 	if err != nil {
 		return err
@@ -25,9 +26,21 @@ func performWebConnection(browser string) error {
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	fmt.Printf("Opening %s for login. Complete login in the new browser window.\n", environment.URL)
-	fmt.Println("The CLI will save this login session for future commands. Ctrl-C cancels.")
-	session, err := weblogin.Login(ctx, environment.URL, browser)
+	var session weblogin.Session
+	if c.Web {
+		fmt.Println("Complete login in the new browser window. The CLI will save this session for future commands. Ctrl-C cancels.")
+		session, err = weblogin.Login(ctx, environment.URL, c.Browser)
+	} else {
+		token := c.Token
+		if token == "-" {
+			scanner := bufio.NewScanner(os.Stdin)
+			if !scanner.Scan() {
+				return fmt.Errorf("expected a refresh token on stdin")
+			}
+			token = strings.TrimSpace(scanner.Text())
+		}
+		session, err = weblogin.FromRefreshToken(ctx, environment.URL, token)
+	}
 	if err != nil {
 		return err
 	}

@@ -30,6 +30,14 @@ run to build the `ucloud` executable
 ./build.sh
 ```
 
+### Token login
+
+If you already have a UCloud refresh token, select its environment and run
+`ucloud connect --token -` with the token piped on standard input. This avoids
+placing the credential in command history or the process list. The CLI validates
+the token with the selected server before saving it. Short-lived access tokens
+and inference API keys cannot be used as refresh tokens.
+
 ### Browser login
 
 For installations where the external CLI login service is unavailable, use:
